@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLBB AI COACH - Harley</title>
+<title>MLBB AI Coach - Harley</title>
 
 <style>
 body {
@@ -16,7 +16,7 @@ h1 { color: #38d9a9; text-align: center; }
 h3 { text-align: center; color: #b8c7dc; }
 label {
   display: block;
-  margin-top: 17px;
+  margin-top: 16px;
   font-weight: bold;
 }
 select, button {
@@ -64,8 +64,8 @@ button {
 <select id="action">
 <option value="farm">Optimizar mi farmeo</option>
 <option value="invade">Robar jungla enemiga</option>
-<option value="gank">Buscar una emboscada</option>
-<option value="objective">Asegurar un objetivo</option>
+<option value="gank">Buscar emboscada</option>
+<option value="objective">Asegurar objetivo</option>
 </select>
 
 <label>¿Cómo están tus líneas?</label>
@@ -104,106 +104,136 @@ Esperando información de la partida...
 </div>
 
 <script>
-
 let order = "Esperando información.";
+
+function harleyCoach(s) {
+
+  if (s.health === "low") {
+    return {
+      order: "Harley, retírate. Tienes poca vida.",
+      reason: "Tu supervivencia es la prioridad.",
+      risk: "Muy alto si continúas peleando."
+    };
+  }
+
+  if (s.enemy === "near") {
+    return {
+      order: "El jungla enemigo está cerca. Busca una posición segura.",
+      reason: "Puedes quedar atrapado.",
+      risk: "Alto."
+    };
+  }
+
+  if (s.objective !== "none") {
+    if (s.lanes === "good" && s.team !== "disadvantage") {
+      return {
+        order: s.objective === "turtle"
+          ? "Harley, prepara la Tortuga. Reúnete con tu equipo."
+          : "Harley, agrúpate. Prepara la zona del Lord.",
+        reason: "Tienes condiciones para disputar el objetivo.",
+        risk: "No entres solo."
+      };
+    }
+
+    return {
+      order: "No fuerces el objetivo. Busca recursos y espera apoyo.",
+      reason: "Tu equipo no tiene suficiente ventaja.",
+      risk: "Puedes perder la pelea y el objetivo."
+    };
+  }
+
+  if (s.action === "invade") {
+    if (s.enemy === "top" && s.lanes === "good") {
+      return {
+        order: "Invade la jungla inferior enemiga. Busca sus campamentos.",
+        reason: "El jungla enemigo fue visto arriba y tienes prioridad.",
+        risk: "Vigila las rotaciones enemigas."
+      };
+    }
+
+    if (s.enemy === "bottom" && s.lanes === "good") {
+      return {
+        order: "Invade la jungla superior enemiga. Aprovecha la oportunidad.",
+        reason: "El jungla enemigo está abajo.",
+        risk: "Retírate si aparecen enemigos."
+      };
+    }
+
+    return {
+      order: "No fuerces la invasión. Prioriza tu propio farmeo.",
+      reason: "No tienes suficiente información o apoyo.",
+      risk: "Puedes regalar una eliminación."
+    };
+  }
+
+  if (s.action === "gank") {
+    if (s.lanes === "good" && s.team !== "disadvantage") {
+      return {
+        order: "Busca una emboscada. Entra con tu combo y prepara la retirada.",
+        reason: "Tus líneas tienen condiciones para ayudarte.",
+        risk: "No persigas demasiado lejos."
+      };
+    }
+
+    return {
+      order: "No fuerces la emboscada. Sigue farmeando.",
+      reason: "No tienes suficiente apoyo.",
+      risk: "Puedes perder tiempo y experiencia."
+    };
+  }
+
+  if (s.team === "disadvantage") {
+    return {
+      order: "Farmea con seguridad. Evita peleas innecesarias.",
+      reason: "Necesitas recuperar economía.",
+      risk: "No regales tus campamentos."
+    };
+  }
+
+  return {
+    order: "Sigue tu ruta de farmeo y observa el mapa.",
+    reason: "Mantener tu economía te prepara para las peleas.",
+    risk: "No pierdas tiempo esperando emboscadas."
+  };
+}
 
 function analyze() {
 
-const enemy = document.getElementById("enemy").value;
-const action = document.getElementById("action").value;
-const lanes = document.getElementById("lanes").value;
-const team = document.getElementById("team").value;
-const health = document.getElementById("health").value;
-const objective = document.getElementById("objective").value;
+  const situation = {
+    enemy: document.getElementById("enemy").value,
+    action: document.getElementById("action").value,
+    lanes: document.getElementById("lanes").value,
+    team: document.getElementById("team").value,
+    health: document.getElementById("health").value,
+    objective: document.getElementById("objective").value
+  };
 
-let reason = "";
-let risk = "";
+  const decision = harleyCoach(situation);
+  order = decision.order;
 
-if (health === "low") {
+  document.getElementById("result").innerHTML =
+    "<b>ORDEN:</b><br>" + decision.order +
+    "<br><br><b>MOTIVO:</b><br>" + decision.reason +
+    "<br><br><b>RIESGO:</b><br>" + decision.risk;
 
-order = "RETÍRATE Y RECUPERA VIDA.";
-reason = "Con poca vida puedes regalar una eliminación.";
-risk = "Muy alto si invades o peleas.";
-
-} else if (enemy === "near") {
-
-order = "NO INVADEs. BUSCA UNA POSICIÓN SEGURA.";
-reason = "El jungla enemigo está cerca.";
-risk = "Puedes quedar atrapado.";
-
-} else if (action === "invade") {
-
-if (enemy === "top" && lanes === "good") {
-order = "INVADE LA ZONA INFERIOR ENEMIGA. BUSCA SU BUFF O CAMPAMENTOS.";
-reason = "El jungla enemigo fue visto arriba y tus líneas tienen prioridad.";
-risk = "Vigila el minimapa por si rotan los enemigos.";
-}
-else if (enemy === "bottom" && lanes === "good") {
-order = "INVADE LA ZONA SUPERIOR ENEMIGA. BUSCA RECURSOS.";
-reason = "El jungla enemigo está abajo y tienes apoyo de tus líneas.";
-risk = "Retírate si desaparecen los enemigos.";
-}
-else {
-order = "NO FUERCES LA INVASIÓN. PRIORIZA TU PROPIO FARM.";
-reason = "No tienes suficiente información o apoyo.";
-risk = "Una invasión fallida puede hacerte perder tiempo y recursos.";
-}
-
-} else if (objective !== "none") {
-
-if (lanes === "good" && team !== "disadvantage") {
-order = "PREPARA EL OBJETIVO. ACÉRCATE CON TU EQUIPO Y CONTROLA LA ZONA.";
-reason = "Tienes condiciones para disputar el objetivo.";
-risk = "No entres solo ni gastes tu habilidad de escape sin necesidad.";
-} else {
-order = "NO FUERCES EL OBJETIVO. BUSCA FARM O PRESIONA OTRA ZONA.";
-reason = "Tu equipo no tiene suficiente apoyo.";
-risk = "Puedes perder una pelea y el objetivo.";
-}
-
-} else if (action === "gank") {
-
-if (lanes === "good") {
-order = "BUSCA UNA EMBOSCADA. ENTRA CON TU COMBO Y PREPARA TU RETIRADA.";
-reason = "Tus líneas tienen prioridad para acompañarte.";
-risk = "No persigas demasiado lejos.";
-} else {
-order = "FARMEA Y ESPERA UNA MEJOR OPORTUNIDAD.";
-reason = "No tienes suficiente apoyo en las líneas.";
-risk = "Evita regalar tiempo y experiencia.";
-}
-
-} else {
-
-if (team === "disadvantage") {
-order = "FARMEA CON SEGURIDAD. EVITA PELEAS INNECESARIAS.";
-reason = "Necesitas recuperar economía.";
-risk = "No regales tus buffs.";
-} else {
-order = "SIGUE TU RUTA DE FARM Y OBSERVA EL MAPA.";
-reason = "Mantener tu economía te permite llegar fuerte a las peleas.";
-risk = "No pierdas tiempo esperando una emboscada.";
-}
-
-}
-
-document.getElementById("result").innerHTML =
-"<b>ORDEN:</b><br>" + order +
-"<br><br><b>MOTIVO:</b><br>" + reason +
-"<br><br><b>RIESGO:</b><br>" + risk;
-
-speak();
+  speak();
 }
 
 function speak() {
-speechSynthesis.cancel();
-let message = new SpeechSynthesisUtterance(order);
-message.lang = "es-ES";
-message.rate = 1.05;
-speechSynthesis.speak(message);
-}
+  if (!("speechSynthesis" in window)) {
+    alert("Tu navegador no admite voz.");
+    return;
+  }
 
+  speechSynthesis.cancel();
+
+  const message = new SpeechSynthesisUtterance(order);
+  message.lang = "es-ES";
+  message.rate = 1.05;
+
+  speechSynthesis.speak(message);
+}
 </script>
-<script src="coach/decision_engine.js"></script>
+
 </body>
 </html>
